@@ -84,7 +84,7 @@ test('campaign data has twelve valid, chronological mandates', () => {
   for (const policy of POLICIES) {
     for (const value of Object.values(policy.effects)) assert.ok(Number.isFinite(value));
   }
-  assert.deepEqual(STAT_META.map((stat) => stat.key), ['stability', 'unity', 'industry', 'science', 'reserve']);
+  assert.deepEqual(plain(STAT_META.map((stat) => stat.key)), ['stability', 'unity', 'industry', 'science', 'reserve']);
 });
 
 test('starting and choosing a policy applies drift, pressure, effects and autosave', () => {
@@ -107,7 +107,7 @@ test('starting and choosing a policy applies drift, pressure, effects and autosa
   const saved = JSON.parse(localStorage.getItem('unionCampaignSave'));
   assert.equal(saved.version, 1);
   assert.equal(saved.turn, 1);
-  assert.deepEqual(plain(saved.stats), scene.stats);
+  assert.deepEqual(plain(saved.stats), plain(scene.stats));
 });
 
 test('invalid or paused decisions cannot change campaign state', () => {
