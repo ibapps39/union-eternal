@@ -222,10 +222,15 @@ test('the actual desk entry point starts and enters a campaign without a browser
   game.context.confirm = () => true;
   game.window.scrollTo = () => {};
   new vm.Script(source('src/desk.js'), { filename: 'desk.js' }).runInContext(game.context);
-  assert.match(desk.innerHTML, /Begin campaign/);
+  assert.match(desk.innerHTML, /class="title-layout"/);
+  assert.match(desk.innerHTML, /aria-label="Begin campaign"/);
+  assert.match(desk.innerHTML, /poster-svg/);
+  assert.match(desk.innerHTML, /MUSIC <b>OFF<\/b>/);
   desk.onclick({ target: { closest: () => ({ dataset: { do: 'play' } }) } });
   assert.equal(vm.runInContext('state.screen', game.context), 'campaign');
-  assert.match(desk.innerHTML, /CHOOSE A DIRECTIVE/);
+  assert.match(desk.innerHTML, /class="campaign-layout"/);
+  assert.match(desk.innerHTML, /class="dispatch-panel"/);
+  assert.match(desk.innerHTML, /class="policy-card vote"/);
   assert.match(desk.innerHTML, /AUTOSAVED/);
 });
 
@@ -246,4 +251,18 @@ test('active scripts parse and index references only existing local assets', () 
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(scripts, ['vendor/phaser.min.js', 'src/score.js', 'src/scenes/BootScene.js', 'src/desk.js']);
   assert.doesNotMatch(html, /<script\b[^>]*\btype="module"/);
+});
+
+
+test('the active DOM screens have a distinct poster system and mobile layouts', () => {
+  const html = source('src/desk.js');
+  const css = source('styles/main.css');
+  for (const token of ['poster-svg', 'title-layout', 'stat-ledger', 'dispatch-panel', 'policy-card', 'resolution-layout']) {
+    assert.ok(html.includes(token) || css.includes(`.${token}`), `missing UI component ${token}`);
+    assert.ok(css.includes(`.${token}`), `missing styles for ${token}`);
+  }
+  assert.match(css, /@media \(max-width: 680px\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(html, /aria-label="Game controls"/);
+  assert.match(html, /aria-live="polite"/);
 });

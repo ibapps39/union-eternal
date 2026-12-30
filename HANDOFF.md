@@ -22,7 +22,7 @@ There is no build step, framework, package dependency, CDN, WASM or required bac
 
 ## Code map
 - `index.html`: active classic-script load order and local assets.
-- `src/desk.js`: active DOM interface, SVG poster, controls and event handling.
+- `src/desk.js`: active DOM interface, inline constructivist poster artwork, title/campaign/result layouts, controls and event handling. Keep the presentation poster-led and warm (vermilion, ink, paper, brass), not a generic blue dashboard; all art and typography are local.
 - `src/scenes/BootScene.js`: campaign data, rules, save validation and legacy Phaser rendering methods. The active desk uses its state methods but not its Phaser `create()` lifecycle.
 - `src/score.js`: optional WebAudio procedural score. Preference key: `unionMusic`; M is the keyboard shortcut.
 - `styles/main.css`: viewport shell.

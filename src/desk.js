@@ -2,43 +2,246 @@ const desk = document.getElementById('stage');
 const state = Object.create(BootScene.prototype);
 const audio = window.AudioContext || window.webkitAudioContext;
 let context;
-try { if(audio) context=new audio(); } catch {}
-const radio=score({sound:{context}});
-setInterval(()=>radio.tick(),75);
-const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
-function poster(){return `<svg viewBox="0 0 600 380" aria-hidden="true">
-<defs><pattern id="windows" width="12" height="17" patternUnits="userSpaceOnUse"><path fill="#d48b42" d="M2 2h4v9H2z"/></pattern></defs>
-<path fill="#c82c18" d="M0 0H600V380H0z"/>
-${repeat(25,i=>`<path transform="rotate(${i*14.4} 320 285)" fill="#922316" d="M320 285L270 -300H370Z"/>`)}
-<circle cx="323" cy="211" r="151" fill="#ffb638"/><circle cx="323" cy="211" r="160" stroke="#ffe4a1" fill="none"/>
-<g stroke="#fff0bb" fill="none" stroke-width="2" transform="rotate(-18 300 200)"><ellipse cx="300" cy="200" rx="320" ry="68"/><ellipse cx="300" cy="200" rx="340" ry="93"/><circle cx="485" cy="122" r="8" fill="#191913"/></g>
-<g transform="translate(380 130) rotate(41)"><path fill="#fff2c8" d="M-18 60L-90 450H85L18 60Z"/><path fill="#ef5619" d="M-13 62L0 370L14 62Z"/><path fill="#211f18" d="M-22 35L-51 95L0 69L51 95L22 35L18 -42L0 -125L-18 -42Z"/><path fill="#fff1c0" d="M-17 60L-14 -40L0 -103L14 -40L17 60Z"/><path fill="#ba3019" d="M0 -102L14 -40L17 60H0Z"/><circle r="10" fill="#211f18" stroke="#ffbc43" stroke-width="3"/><path stroke="#211f18" stroke-width="6" d="M-18 42H18M-18 54H18"/></g>
-<g fill="#211f18">${repeat(19,i=>`<rect x="${i*33}" y="${295-i*43%63}" width="37" height="150"/><rect x="${i*33+5}" y="${303-i*43%63}" width="22" height="90" fill="url(#windows)"/>`)}
-<path d="M24 380V240H52V218H68V176L94 70L120 176V218H136V240H164V380Z"/><path d="M422 380V254H452V220H470V195H480L490 106L500 195H510V220H528V254H558V380Z"/>
-<path fill="url(#windows)" d="M453 228H526V356H453zM474 200H506V221H474z"/>
-<path fill="#ffd078" d="M94 49L99 63H114L102 72L107 87L94 78L81 87L86 72L74 63H89Z"/><circle cx="94" cy="263" r="27" stroke="#ffe7a4" stroke-width="5"/><path stroke="#ffe7a4" stroke-width="4" d="M94 242V263L109 273M61 223H127M76 180H112"/>
-<path d="M0 375L600 318V380H0Z"/></g></svg>`}
-function draw(){
- const s=state,e=EPISODES[Math.min(s.turn,11)],save=s.savedCampaign;
- const stats=s.stats?`<aside>${STAT_META.map(({key,label})=>`<div>${label}<strong>${s.stats[key]}</strong><meter min="0" max="100" value="${s.stats[key]}"></meter></div>`).join('')}</aside>`:'';
- let html=`<header>СССР &nbsp; / &nbsp; ${s.screen==='title'?'1991 — 2040':e.year}<button data-do="music" aria-pressed="${radio.on}">♫ MUSIC ${radio.on?'ON':'OFF'}</button>${s.screen==='campaign'?`<button data-do="pause">${s.paused?'RESUME':'PAUSE'}</button>`:''}</header>`;
- if(s.screen==='title') html+=`<section>${poster()}<h1>UNION<br><em>ETERNAL</em></h1><article><small>MOSCOW &nbsp; / &nbsp; AUGUST 1991</small><p>The coup has failed. Fifteen republics are deciding whether to stay. Keep the Soviet Union together through 2040.</p><button class="go" data-do="play">${save?'Continue • '+EPISODES[save.turn].year:'Begin campaign'} →</button>${save?'<button data-do="new">New timeline</button>':''}</article></section>`;
- else if(s.paused||s.screen==='ended') html+=`${poster()}<article><small>STATE RECORD / ${e.year}</small><h2>${s.paused?'Session paused':s.victory?'The Union survives':'The Union dissolves'}</h2><p>${s.paused?'Keep Stability and Union above zero.':s.victory?s.victoryStory():s.stats.unity?'The government lost control.':'The republics walked away.'}</p>${stats}${s.paused?'<button class="go" data-do="pause">Resume</button>':''}<button data-do="new">Restart timeline</button></article>`;
- else html+=`${stats}<main><article><small>MOSCOW • DISPATCH ${s.turn+1} / 12</small><h2>${e.title}</h2><p>${e.body}</p><div id="receipt"></div></article><section><footer>CHOOSE A DIRECTIVE / NET EFFECTS</footer>${CHOICES_BY_YEAR[s.turn].map((id,i)=>{
- const p=POLICIES[id];return `<button class="vote" data-do="${i}"><b>0${i+1}</b><strong>${p.name}</strong>${p.body}<span>${STAT_META.map(({key,label})=>{const n=s.stats[key],d=Math.min(100,Math.max(0,n+(p.effects[key]||0)+(e.pressure[key]||0)+({stability:-1,unity:-1,reserve:-2}[key]||0)))-n;return d?`<i class="${d<0?'loss':''}">${label.slice(0,3)} ${d>0?'+':''}${d}</i>`:''}).join('')}</span></button>`}).join('')}<footer>${save?'AUTOSAVED':'SAVE UNAVAILABLE'} / KEEP STABILITY AND UNION ABOVE ZERO</footer></section></main>`;
- desk.innerHTML=html;
- const receipt=document.querySelector('#receipt');if(receipt&&s.lastReport)receipt.textContent=s.lastReport.split('  /')[0];
- window.scrollTo(0,0);
+try { if (audio) context = new audio(); } catch {}
+const radio = score({ sound: { context } });
+setInterval(() => radio.tick(), 75);
+const repeat = (count, drawItem) => Array.from({ length: count }, (_, index) => drawItem(index)).join('');
+const shortNames = { stability: 'STAB', unity: 'UNION', industry: 'IND', science: 'SCI', reserve: 'RES' };
+const drift = { stability: -1, unity: -1, industry: 0, science: 0, reserve: -2 };
+const hexColour = value => `#${value.toString(16).padStart(6, '0')}`;
+
+function poster() {
+  return `<svg class="poster-svg" viewBox="0 0 900 640" role="img" aria-label="Constructivist poster: a Soviet rocket rises over an industrial city beneath a blazing sun">
+    <defs>
+      <radialGradient id="poster-sun"><stop stop-color="#fff0ae"/><stop offset=".58" stop-color="#f8ba43"/><stop offset="1" stop-color="#e57522"/></radialGradient>
+      <linearGradient id="poster-red" x2=".9" y2="1"><stop stop-color="#ef522b"/><stop offset="1" stop-color="#9f1f18"/></linearGradient>
+      <linearGradient id="poster-steel" x2="1" y2="1"><stop stop-color="#f5e5b8"/><stop offset=".5" stop-color="#bcb18d"/><stop offset="1" stop-color="#746b56"/></linearGradient>
+      <pattern id="poster-windows" width="18" height="24" patternUnits="userSpaceOnUse"><path fill="#ed9f38" d="M4 5h6v12H4z"/></pattern>
+      <pattern id="poster-lines" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path stroke="#fff0c3" stroke-opacity=".14" d="M0 0v8"/></pattern>
+      <clipPath id="poster-disc"><circle cx="470" cy="306" r="203"/></clipPath>
+    </defs>
+    <path fill="#bd291d" d="M0 0h900v640H0z"/>
+    <path fill="#e44822" d="M0 0h340L0 640z"/>
+    <path fill="#862018" d="M900 0H585l315 640z"/>
+    <path fill="url(#poster-lines)" d="M0 0h900v640H0z"/>
+    <g opacity=".42" fill="#ffcf65">${repeat(24, index => `<path transform="rotate(${index * 15} 470 306)" d="M470 306l-92-450h184z"/>`)}</g>
+    <circle cx="470" cy="306" r="214" fill="#f5d486"/>
+    <circle cx="470" cy="306" r="203" fill="url(#poster-sun)"/>
+    <g clip-path="url(#poster-disc)" fill="#d74a22" opacity=".82">${repeat(15, index => `<path transform="rotate(${index * 24} 470 306)" d="M470 306l-18-260h36z"/>`)}</g>
+    <g fill="none" stroke="#fff0bb" stroke-width="3" opacity=".9" transform="rotate(-21 475 298)">
+      <ellipse cx="475" cy="298" rx="390" ry="96"/><ellipse cx="475" cy="298" rx="420" ry="130"/>
+      <path d="M61 272l32-28 30 28-30 28z" fill="#f5d486"/><circle cx="818" cy="328" r="13" fill="#bd291d"/>
+    </g>
+    <g fill="#211d19">
+      ${repeat(25, index => {
+        const x = index * 38 - 8;
+        const top = 397 - (index * 29 % 85);
+        const width = 43 + index % 3 * 7;
+        return `<path d="M${x} 640V${top + 42}h${width * .22}v-31h${width * .22}v-21h${width * .28}v${width * .18}h${width * .3}V640z"/>`;
+      })}
+      <path d="M0 470h70v-57h24v-48h18v-61l24-105 25 105v61h18v48h42v227H0z"/>
+      <path d="M560 464h42v-48h26v-38h18v-53l28-117 29 117v53h17v38h44v224H560z"/>
+      <path d="M755 501h37v-40h25v-34h19v-45l21-85 22 85v45h21v34h30v179H755z"/>
+    </g>
+    <path fill="url(#poster-windows)" d="M84 433h113v170H84zM581 420h146v190H581zM771 478h109v124H771z"/>
+    <g fill="#f1d993" opacity=".9">
+      <path d="M0 594l240-45 12 91H0z"/><path d="M500 610l400-102v132H500z"/>
+      <path d="M290 594h207v16H290zM300 620h108v10H300z"/>
+    </g>
+    <g transform="translate(607 222) rotate(36)">
+      <path fill="#211d19" d="M-27 49L-111 392H98L27 49 0-119-27 49z"/>
+      <path fill="url(#poster-steel)" d="M-18 40L-13-71 0-111 13-71 18 40 73 350H-73z"/>
+      <path fill="#d74423" d="M0-105l13 34 5 111L73 350H0z"/>
+      <path fill="#f5bc48" d="M-23 50h46l-8 31h-30z"/>
+      <path fill="#f7d990" d="M-34 354h68l39 52H-73z"/>
+      <path fill="#d84420" d="M-35 380h70l21 36H-56z"/>
+      <path fill="#f8d88c" d="M-28 391h56l13 33H-41z"/>
+      <path fill="#211d19" d="M-31 49l-48 29 62-7zM31 49l48 29-62-7z"/>
+    </g>
+    <g fill="#211d19" stroke="#f1d993" stroke-width="3">
+      <circle cx="177" cy="421" r="22"/>
+      <path d="M144 495q5-48 33-48t35 48l20 111h-107z"/>
+      <path d="M154 478L108 423l18-17 50 41zM193 476l42-78 22 11-28 98z"/>
+      <path d="M119 413l-9-37 11-34 17 31-4 41zM245 408l11-44 23-22 5 40-17 33z"/>
+    </g>
+    <g transform="translate(266 190) rotate(-14)">
+      <circle r="61" fill="#211d19" stroke="#f3d68d" stroke-width="7"/>
+      <circle r="48" fill="none" stroke="#e34823" stroke-width="3" stroke-dasharray="3 5"/>
+      <path fill="#f4d78e" d="M-17 23L25-27l9 8-42 51zM-27-31h49v12h-49zM-33-25h12v38h-12z"/>
+      <path fill="none" stroke="#f4d78e" stroke-width="8" stroke-linecap="round" d="M13 23a30 30 0 1 1 25-43"/>
+      <path fill="#f4d78e" d="M30-30l11 14-18 1z"/>
+    </g>
+    <g fill="#f4d68c" font-family="Arial,sans-serif" font-weight="700" letter-spacing="4">
+      <text x="42" y="58" font-size="20">ВПЕРЁД • К ЗВЁЗДАМ</text>
+      <text x="738" y="583" font-size="17" transform="rotate(-90 738 583)">2040</text>
+    </g>
+    <path fill="#211d19" d="M0 625l900-112v127H0z"/>
+    <path fill="#edb644" d="M0 625l900-112v17L0 645z"/>
+    <text x="42" y="615" fill="#f4d68c" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="5">PEOPLE  /  INDUSTRY  /  TOMORROW</text>
+  </svg>`;
 }
-Object.assign(state,{screen:'title',turn:0,savedCampaign:state.readCampaignSave(),renderScreen:draw});
-function act(a){
- if(a==='music'){radio.toggle();const btn=desk.querySelector('[data-do=music]');btn.textContent='♫ MUSIC '+(radio.on?'ON':'OFF');btn.setAttribute('aria-pressed',radio.on);return;}
- if(radio.on)radio.sync();
- if(a==='new'&&(!state.savedCampaign||confirm('Replace your saved timeline?')))state.startCampaign();
- if(a==='play')state.savedCampaign?state.continueCampaign():state.startCampaign();
- if(a==='pause'&&state.screen==='campaign'){state.paused=!state.paused;draw()}
- if(/^[012]$/.test(a))state.choosePolicy(+a);
+
+function statMarkup(stats) {
+  return STAT_META.map(({ key, label, color }, index) => `
+    <article class="stat-card stat-${key}" style="--stat-color:${hexColour(color)}">
+      <div class="stat-index">GAUGE / 0${index + 1}</div>
+      <div class="stat-heading"><span>${label}</span><strong>${Math.round(stats[key])}</strong></div>
+      <meter min="0" max="100" value="${stats[key]}" aria-label="${label}"></meter>
+      <span class="stat-baseline"><i>CRITICAL</i><i>SECURE</i></span>
+    </article>`).join('');
 }
-desk.onclick=ev=>{const btn=ev.target.closest('button');if(btn)act(btn.dataset.do)};
-window.onkeydown=ev=>{if(ev.repeat)return;const k=ev.key.toLowerCase();if(k==='m')act('music');if(k==='p'||k==='escape')act('pause');if(/^[123]$/.test(k))act(String(+k-1));if(k==='enter'&&ev.target===document.body)desk.querySelector('.go,.vote,[data-do=new]')?.click()};
+
+function pressureMarkup(episode) {
+  return Object.entries(episode.pressure).map(([key, value]) => `
+    <span class="impact impact-loss"><b>${shortNames[key]}</b> ${value}</span>`).join('');
+}
+
+function policyMarkup(policy, index, campaign) {
+  const impacts = STAT_META.map(({ key, label }) => {
+    const before = campaign.stats[key];
+    const next = Math.min(100, Math.max(0, before + (policy.effects[key] || 0) + (campaign.episode.pressure[key] || 0) + (drift[key] || 0)));
+    const delta = next - before;
+    if (!delta) return '';
+    return `<span class="impact ${delta < 0 ? 'impact-loss' : 'impact-gain'}"><b>${shortNames[key]}</b> ${delta > 0 ? '+' : '−'}${Math.abs(delta)}</span>`;
+  }).join('');
+  return `<button class="policy-card vote" type="button" data-do="${index}" aria-label="Directive ${index + 1}: ${policy.name}">
+    <span class="policy-number">0${index + 1}</span>
+    <span class="policy-main">
+      <span class="policy-tag">${policy.tag}</span>
+      <strong class="policy-name">${policy.name}</strong>
+      <span class="policy-description">${policy.body}</span>
+      <span class="policy-effects">${impacts}</span>
+    </span>
+    <span class="policy-approve">AUTHORIZE <b>→</b></span>
+  </button>`;
+}
+
+function headerMarkup(screen, episode, state) {
+  const title = screen === 'title';
+  const year = title ? '1991 — 2040' : `${episode.year}  /  MANDATE ${String(Math.min(state.turn + 1, 12)).padStart(2, '0')} OF 12`;
+  return `<header class="masthead">
+    <div class="wordmark">
+      <span class="brand-seal" aria-hidden="true">СССР</span>
+      <span class="wordmark-copy"><strong>UNION ETERNAL</strong><small>ALL-UNION STATE CHRONICLE</small></span>
+    </div>
+    <div class="masthead-date"><small>${title ? 'EMERGENCY SESSION' : 'CONTINUITY DIRECTORATE'}</small><strong>${year}</strong></div>
+    <nav class="head-actions" aria-label="Game controls">
+      <button class="control-button music-control" type="button" data-do="music" aria-pressed="${radio.on}">MUSIC <b>${radio.on ? 'ON' : 'OFF'}</b></button>
+      ${screen === 'campaign' ? `<button class="control-button pause-control" type="button" data-do="pause">${state.paused ? 'RESUME' : 'PAUSE'}</button>` : ''}
+    </nav>
+  </header>`;
+}
+
+function draw() {
+  const s = state;
+  const episode = EPISODES[Math.min(s.turn, EPISODES.length - 1)];
+  const save = s.savedCampaign;
+  let html = `<div class="game-shell screen-${s.screen}">${headerMarkup(s.screen, episode, s)}`;
+
+  if (s.screen === 'title') {
+    const savedYear = save ? EPISODES[save.turn].year : null;
+    html += `<main class="title-layout">
+      <div class="poster-frame"><div class="poster-caption"><span>ДЕЛО № 1991–2040</span><span>THE FUTURE IS A COMMON PROJECT</span></div>${poster()}<div class="poster-seal"><span>СОЮЗ</span><b>XV</b><span>REPUBLICS</span></div></div>
+      <section class="title-copy">
+        <div class="edition-line"><span>POLITICAL FUTURE / 01</span><span>ALT-HISTORY DOSSIER</span></div>
+        <p class="title-prelude">MOSCOW  /  AUGUST 1991</p>
+        <h1><span>THE</span><strong>UNION</strong><em>ETERNAL</em></h1>
+        <div class="title-rule"><span></span><b>1991  —  2040</b><span></span></div>
+        <p class="title-lede">The coup has failed. Fifteen republics are deciding whether to stay. Rewrite the next half-century—one hard mandate at a time.</p>
+        <div class="title-actions">
+          <button class="primary-action go" type="button" data-do="play" aria-label="${save ? 'Continue campaign' : 'Begin campaign'}">
+            <span class="action-counter">${save ? 'SAVE' : '01'}</span><span>${save ? `CONTINUE CAMPAIGN <small>${savedYear} / MANDATE ${String(save.turn + 1).padStart(2, '0')}</small>` : 'BEGIN CAMPAIGN <small>THE CONTINUITY PLAN</small>'}</span><b>↗</b>
+          </button>
+          ${save ? '<button class="secondary-action" type="button" data-do="new"><span>02</span> START A NEW TIMELINE <kbd>N</kbd></button>' : '<p class="save-promise">YOUR CAMPAIGN AUTOSAVES AFTER EVERY DIRECTIVE</p>'}
+        </div>
+        <div class="manifesto"><span>PEOPLE</span><i></i><span>INDUSTRY</span><i></i><span>TOMORROW</span></div>
+      </section>
+    </main>
+    <footer class="title-footer"><span>ARCHIVE COPY / COMMITTEE OF CONTINUITY</span><span>DECISIONS ARE YOURS. HISTORY IS NOT.</span></footer>`;
+  } else if (s.screen === 'campaign' && !s.paused) {
+    const progress = Math.min(100, s.turn / EPISODES.length * 100);
+    html += `<div class="campaign-layout">
+      <section class="timeline-band" aria-label="Campaign progress">
+        <strong>THE LONG FUTURE</strong><span>1991</span><div class="timeline-track"><i style="width:${progress}%"></i><b style="left:${progress}%"></b></div><span>2040</span><small>DIRECTIVE ${String(s.turn + 1).padStart(2, '0')} / 12</small>
+      </section>
+      <section class="stat-ledger" aria-label="Union status">${statMarkup(s.stats)}</section>
+      <main class="command-grid">
+        <aside class="dispatch-panel">
+          <div class="dispatch-stamp"><span>PRIORITY DISPATCH</span><b>NO. ${String(s.turn + 1).padStart(2, '0')}</b></div>
+          <div class="dispatch-kicker">${episode.year}  /  ${s.turn < 3 ? 'SURVIVAL' : s.turn < 7 ? 'TRANSFORMATION' : 'THE NEXT AGE'}</div>
+          <h1>${episode.title}</h1>
+          <p class="dispatch-copy">${episode.body}</p>
+          <div class="pressure-block"><small>PRESSURE IF LEFT UNCHECKED</small><div>${pressureMarkup(episode)}</div></div>
+          <p class="directive-receipt" id="receipt" aria-live="polite"></p>
+          <div class="dispatch-foot"><span>STATE SECRET / EYES ONLY</span><span>CCCP • 15 REPUBLICS</span></div>
+        </aside>
+        <section class="policy-chamber" aria-labelledby="decision-title">
+          <div class="chamber-heading"><div><span class="section-kicker">EXTRAORDINARY SESSION / POLICY BALLOT</span><h2 id="decision-title">Choose the next directive.</h2></div><div class="vote-stamp"><strong>3</strong><span>PROPOSALS<br>ONE MANDATE</span></div></div>
+          <div class="policy-list">${CHOICES_BY_YEAR[s.turn].map((id, index) => policyMarkup(POLICIES[id], index, { ...s, episode })).join('')}</div>
+          <div class="chamber-footer"><span>1 / 2 / 3 TO VOTE</span><span>TAP A DIRECTIVE TO AUTHORIZE</span></div>
+        </section>
+      </main>
+      <footer class="save-status"><span class="status-seal">●</span><strong>${save ? 'TIMELINE SAVED LOCALLY' : 'LOCAL SAVE UNAVAILABLE'}</strong><span>UNION STABILITY IS NOT GUARANTEED.</span></footer>
+    </div>`;
+  } else {
+    const paused = s.paused;
+    const outcomeTitle = paused ? 'THE SESSION IS SUSPENDED' : s.victory ? 'THE UNION ENDURES' : 'THE UNION DISSOLVES';
+    const outcomeCopy = paused ? 'No directive will be enacted until you return.' : s.victory ? s.victoryStory() : s.stats.unity <= 0 ? 'The republics withdrew from the compact. The Union could not hold.' : 'The state lost the stability required to survive the crisis.';
+    html += `<main class="resolution-layout">
+      <div class="resolution-art">${poster()}</div>
+      <section class="resolution-card">
+        <div class="resolution-stamp">${paused ? 'SESSION PAUSED' : s.victory ? 'CONTINUITY ACHIEVED' : 'STATE OF THE UNION'}</div>
+        <p class="dispatch-kicker">${paused ? episode.year : s.victory ? '2040 / THE FUTURE' : `${EPISODES[Math.max(0, s.turn - 1)].year} / TIMELINE ENDED`}</p>
+        <h1>${outcomeTitle}</h1>
+        <p class="resolution-copy">${outcomeCopy}</p>
+        <div class="resolution-stats">${STAT_META.map(({ key, label }) => `<span><small>${label}</small><b>${Math.round(s.stats[key])}</b></span>`).join('')}</div>
+        <div class="resolution-actions">
+          ${paused ? '<button class="primary-action go" type="button" data-do="pause">RESUME THE SESSION <b>↗</b></button>' : ''}
+          <button class="secondary-action" type="button" data-do="new">${paused ? 'RESTART TIMELINE' : 'WRITE ANOTHER HISTORY'} <kbd>R</kbd></button>
+        </div>
+      </section>
+    </main>`;
+  }
+
+  desk.innerHTML = html + '</div>';
+  const receipt = desk.querySelector('#receipt');
+  if (receipt && s.lastReport) receipt.textContent = s.lastReport.split('  /')[0];
+  window.scrollTo(0, 0);
+}
+
+Object.assign(state, { screen: 'title', turn: 0, savedCampaign: state.readCampaignSave(), renderScreen: draw });
+
+function act(action) {
+  if (action === 'music') {
+    radio.toggle();
+    const button = desk.querySelector('[data-do="music"]');
+    button.innerHTML = `MUSIC <b>${radio.on ? 'ON' : 'OFF'}</b>`;
+    button.setAttribute('aria-pressed', radio.on);
+    return;
+  }
+  if (radio.on) radio.sync();
+  if (action === 'new' && (!state.savedCampaign || confirm('Replace your saved timeline?'))) state.startCampaign();
+  if (action === 'play') state.savedCampaign ? state.continueCampaign() : state.startCampaign();
+  if (action === 'pause' && state.screen === 'campaign') {
+    state.paused = !state.paused;
+    draw();
+  }
+  if (/^[012]$/.test(action)) state.choosePolicy(Number(action));
+}
+
+desk.onclick = event => {
+  const button = event.target.closest('button');
+  if (button) act(button.dataset.do);
+};
+
+window.onkeydown = event => {
+  if (event.repeat) return;
+  const key = event.key.toLowerCase();
+  if (key === 'm') act('music');
+  if (key === 'p' || key === 'escape') act('pause');
+  if (key === 'n' && state.screen === 'title' && state.savedCampaign) act('new');
+  if (/^[123]$/.test(key)) act(String(Number(key) - 1));
+  if (key === 'enter' && event.target === document.body) desk.querySelector('.go,.vote,[data-do="new"]')?.click();
+};
+
 draw();
