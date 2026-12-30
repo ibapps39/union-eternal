@@ -224,7 +224,9 @@ test('the actual desk entry point starts and enters a campaign without a browser
   new vm.Script(source('src/desk.js'), { filename: 'desk.js' }).runInContext(game.context);
   assert.match(desk.innerHTML, /class="title-layout"/);
   assert.match(desk.innerHTML, /aria-label="Begin campaign"/);
-  assert.match(desk.innerHTML, /poster-svg/);
+  const flags = [...desk.innerHTML.matchAll(/src="(assets\/flags\/\w+\.svg)"/g)].map(m => m[1]);
+  assert.equal(new Set(flags).size, 15);
+  for (const flag of flags) assert.match(source(flag), /<svg\b/);
   assert.match(desk.innerHTML, /MUSIC <b>OFF<\/b>/);
   desk.onclick({ target: { closest: () => ({ dataset: { do: 'play' } }) } });
   assert.equal(vm.runInContext('state.screen', game.context), 'campaign');
@@ -232,6 +234,14 @@ test('the actual desk entry point starts and enters a campaign without a browser
   assert.match(desk.innerHTML, /class="dispatch-panel"/);
   assert.match(desk.innerHTML, /class="policy-card vote"/);
   assert.match(desk.innerHTML, /TIMELINE SAVED LOCALLY/);
+  for (const label of ['Treasury', 'Stability', 'Military readiness', 'Party loyalty', 'Science']) {
+    assert.ok(desk.innerHTML.includes(label));
+  }
+  game.window.onkeydown({ key: 'p' });
+  assert.match(desk.innerHTML, /SESSION PAUSED/);
+  game.window.onkeydown({ key: 'Escape' });
+  game.window.onkeydown({ key: '1' });
+  assert.equal(vm.runInContext('state.turn', game.context), 1);
 });
 
 test('active scripts parse and index references only existing local assets', () => {
@@ -254,15 +264,21 @@ test('active scripts parse and index references only existing local assets', () 
 });
 
 
-test('the active DOM screens have a distinct poster system and mobile layouts', () => {
+test('the active DOM screens have local dossier assets and mobile layouts', () => {
   const html = source('src/desk.js');
   const css = source('styles/main.css');
-  for (const token of ['poster-svg', 'title-layout', 'stat-ledger', 'dispatch-panel', 'policy-card', 'resolution-layout']) {
+  for (const token of ['register', 'title-layout', 'stat-ledger', 'dispatch-panel', 'policy-card', 'resolution-layout']) {
     assert.ok(html.includes(token) || css.includes(`.${token}`), `missing UI component ${token}`);
     assert.ok(css.includes(`.${token}`), `missing styles for ${token}`);
   }
   assert.match(css, /@media \(max-width: 680px\)/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(html, /<svg\b|<path\b/i);
+  assert.doesNotMatch(css, /gradient\(|box-shadow:|animation:|transition:/);
+  assert.match(css, /border-radius: 0px/);
+  assert.match(css, /position: sticky/);
+  for (const [, file] of css.matchAll(/url\("([^"]+)"\)/g)) {
+    assert.ok(fs.existsSync(path.resolve(ROOT, 'styles', file)), file);
+  }
   assert.match(html, /aria-label="Game controls"/);
   assert.match(html, /aria-live="polite"/);
 });
