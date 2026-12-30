@@ -231,7 +231,7 @@ test('the actual desk entry point starts and enters a campaign without a browser
   assert.match(desk.innerHTML, /class="campaign-layout"/);
   assert.match(desk.innerHTML, /class="dispatch-panel"/);
   assert.match(desk.innerHTML, /class="policy-card vote"/);
-  assert.match(desk.innerHTML, /AUTOSAVED/);
+  assert.match(desk.innerHTML, /TIMELINE SAVED LOCALLY/);
 });
 
 test('active scripts parse and index references only existing local assets', () => {
