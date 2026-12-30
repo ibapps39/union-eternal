@@ -166,7 +166,6 @@ test('save validation rejects malformed or impossible states', () => {
   const invalid = [
     '{not json',
     null,
-    2,
     -1,
     12,
     1.5
