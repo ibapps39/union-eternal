@@ -1,12 +1,20 @@
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Union Eternal</title>
-<link rel="stylesheet" href="styles/main.css">
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#080d18">
+  <title>Union Eternal</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="stage"></div>
 
-<div id="stage"></div>
-
-<!-- Phaser is a classic script, not a module: it defines the global `Phaser`.
-     Classic scripts run before module scripts, which are deferred, so main.js
-     can rely on `Phaser` already existing without importing anything. -->
-<script src="vendor/phaser.min.js"></script>
-<script type="module" src="src/main.js"></script>
+  <!-- Local classic scripts keep this playable directly from index.html. -->
+  <script src="vendor/phaser.min.js"></script>
+  <script src="src/score.js"></script>
+  <script src="src/scenes/BootScene.js"></script>
+  <script src="src/desk.js"></script>
+</body>
+</html>
